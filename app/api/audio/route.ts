@@ -1,0 +1,31 @@
+import { NextResponse } from 'next/server';
+import { supabaseServer } from '@/lib/supabase/server';
+import { can, effectivePlan } from '@/lib/plans';
+import { writeNarration } from '@/lib/script';
+import { synthesize } from '@/lib/fish';
+
+// POST { topicId }: Master and Pro. Claude writes the narration, Fish Audio reads it, the mp3 is cached per topic.
+export async function POST(req: Request) {
+  const { topicId } = await req.json();
+  const sb = await supabaseServer();
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 });
+  const { data: profile } = await sb.from('profiles').select('plan, trial_ends_at').eq('id', user.id).single();
+  if (!profile || !can(effectivePlan(profile), 'audio')) return NextResponse.json({ error: 'Audio explainers are part of the Master plan' }, { status: 403 });
+
+  const path = `${user.id}/${topicId}.mp3`;
+  const sign = async () => (await sb.storage.from('audio').createSignedUrl(path, 3600)).data?.signedUrl;
+  const { data: existing } = await sb.storage.from('audio').list(user.id, { search: `${topicId}.mp3` });
+  if (existing?.length) return NextResponse.json({ url: await sign() });
+
+  const { data: topic } = await sb.from('topics').select('title, cards(front, back)').eq('id', topicId).single();
+  if (!topic) return NextResponse.json({ error: 'Topic not found' }, { status: 404 });
+  try {
+    const mp3 = await synthesize(await writeNarration(topic.title, topic.cards as any));
+    const up = await sb.storage.from('audio').upload(path, mp3, { contentType: 'audio/mpeg', upsert: true });
+    if (up.error) throw up.error;
+    return NextResponse.json({ url: await sign() });
+  } catch {
+    return NextResponse.json({ error: 'Could not make the audio' }, { status: 502 });
+  }
+}
