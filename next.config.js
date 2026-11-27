@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  allowedDevOrigins: ['192.168.1.35'], // your phone on the local network (development only)
+  allowedDevOrigins: ['192.168.1.35, juicy-koala-polo.ngrok-free.dev'], // your phone on the local network (development only)
   poweredByHeader: false,
   // these read files and use native code, so keep them out of the bundle
   serverExternalPackages: ['pdf-parse', 'pdfjs-dist', '@napi-rs/canvas', 'mammoth'],
