@@ -1,0 +1,6 @@
+{
+  "name": "Pip and Prof",
+  "a": { "name": "Pip", "voice": "", "personality": "a curious, upbeat student who asks simple questions and reacts with surprise" },
+  "b": { "name": "Prof", "voice": "", "personality": "a calm, friendly expert who explains things with everyday comparisons" },
+  "captionColor": "#FFD54A"
+}

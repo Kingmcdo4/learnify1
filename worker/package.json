@@ -1,0 +1,7 @@
+{
+  "name": "learnify-video-worker",
+  "private": true,
+  "type": "module",
+  "scripts": { "start": "node index.mjs", "test:render": "node test-render.mjs" },
+  "dependencies": { "@supabase/supabase-js": "latest" }
+}

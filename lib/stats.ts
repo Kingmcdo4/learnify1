@@ -16,7 +16,11 @@ export async function getStats(sb: any) {
     const d = new Date(Date.now() - (6 - k) * 864e5);
     return { label: d.toLocaleDateString('en-US', { weekday: 'narrow', timeZone: 'UTC' }), count: counts.get(day(d)) ?? 0, today: day(d) === todayKey };
   });
+  const last30 = Array.from({ length: 30 }, (_, k) => {
+    const d = new Date(Date.now() - (29 - k) * 864e5);
+    return { label: String(d.getUTCDate()), count: counts.get(day(d)) ?? 0, today: day(d) === todayKey };
+  });
   const mastered = (await sb.from('card_progress').select('*', { count: 'exact', head: true }).gte('interval_days', 7)).count ?? 0;
   const due = (await sb.from('card_progress').select('*', { count: 'exact', head: true }).lte('next_review_at', new Date().toISOString())).count ?? 0;
-  return { today, streak, mastered, due, total: rv?.length ?? 0, last7 };
+  return { today, streak, mastered, due, total: rv?.length ?? 0, last7, last30 };
 }

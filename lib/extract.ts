@@ -5,13 +5,19 @@ const IMAGE_TYPES: Record<string, 'image/jpeg' | 'image/png' | 'image/webp' | 'i
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif',
 };
 
+async function pdfText(bytes: Buffer): Promise<string> {
+  const mod: any = await import('pdf-parse');
+  if (mod.PDFParse) { // pdf-parse 2.x
+    const parser = new mod.PDFParse({ data: new Uint8Array(bytes) });
+    try { return (await parser.getText()).text; } finally { await parser.destroy?.(); }
+  }
+  return (await (mod.default ?? mod)(bytes)).text; // pdf-parse 1.x
+}
+
 // Turns an uploaded file into plain text. Photos of notes and slides are read with Claude vision.
 export async function extractText(bytes: Buffer, name: string): Promise<string> {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
-  if (ext === 'pdf') {
-    const pdf = (await import('pdf-parse')).default;
-    return (await pdf(bytes)).text;
-  }
+  if (ext === 'pdf') return pdfText(bytes);
   if (ext === 'docx') {
     const mammoth = await import('mammoth');
     return (await mammoth.extractRawText({ buffer: bytes })).value;

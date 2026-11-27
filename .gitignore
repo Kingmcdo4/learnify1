@@ -1,3 +1,20 @@
 node_modules
 .next
-.env*.local
+out
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# secrets: never commit these
+.env
+.env.*
+!.env.example
+
+# the video worker
+worker/node_modules
+worker/.env
+worker/assets/backgrounds/*.mp4
+worker/assets/backgrounds/*.mov
+worker/assets/backgrounds/*.webm
+worker/test-output.mp4
+worker/.work-test

@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui';
 import ShowcasePanel from '@/components/ShowcasePanel';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -35,7 +35,7 @@ export default function Onboarding() {
   const radio = (label: string, on: boolean, click: () => void, sub?: string) => (
     <button key={label} onClick={click}
       className={`flex w-full items-center gap-3 rounded-[18px] border-2 p-4 text-left ${on ? 'border-pri bg-pri-soft' : 'border-line bg-white'}`}>
-      <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-full text-xs text-white ${on ? 'bg-pri' : 'border-2 border-line bg-white'}`}>{on && '✓'}</span>
+      <span className={`flex h-[22px] w-[22px] items-center justify-center rounded-full text-xs text-white ${on ? 'animate-pop bg-pri' : 'border-2 border-line bg-white'}`}>{on && '✓'}</span>
       <span><span className="block text-base font-medium">{label}</span>{sub && <span className="block text-[13px] text-sub">{sub}</span>}</span>
     </button>
   );
@@ -45,14 +45,14 @@ export default function Onboarding() {
 
   async function finish() {
     setBusy(true);
-    const sb = supabaseBrowser();
-    const { data: { user } } = await sb.auth.getUser();
-    if (user) {
-      await sb.from('onboarding_answers').upsert({ user_id: user.id, heard_from: heard, study_level: level, subjects, main_goal: goal });
-      await sb.from('user_settings').update({ daily_goal: daily, study_days: days, reminder_time: time, quiet_mode: quiet }).eq('user_id', user.id);
-    }
+    // one call saves every answer and setting
+    await supabaseBrowser().rpc('complete_onboarding', {
+      p_heard: heard || null, p_level: level || null, p_subjects: subjects, p_goal: goal || null,
+      p_daily: daily, p_days: days, p_time: time, p_quiet: quiet,
+    });
     router.push('/plans');
   }
+  useEffect(() => { router.prefetch('/plans'); }, [router]);
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
@@ -62,12 +62,13 @@ export default function Onboarding() {
           className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xl disabled:opacity-30">←</button>
         <span className="flex-1" /><span className="text-[13px] font-medium text-sub">Step {step + 1} of 5</span>
       </div>
+      <div className="flex gap-1.5">{[0, 1, 2, 3, 4].map((n) => <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-500 ${n <= step ? 'bg-pri' : 'bg-line'}`} />)}</div>
       <div>
         <h1 className="text-[26px] font-bold leading-8">{TITLES[step][0]}</h1>
         <p className="mt-1.5 text-sm text-sub">{TITLES[step][1]}</p>
       </div>
 
-      <div className="flex-1 space-y-3">
+      <div key={step} className="animate-fade-up flex-1 space-y-3">
         {step === 0 && HEARD.map((h) => radio(h, heard === h, () => setHeard(h)))}
         {step === 1 && <>
           <p className="text-[13px] font-semibold text-sub">Level</p>

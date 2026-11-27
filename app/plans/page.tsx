@@ -1,6 +1,6 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { PLANS, PLAN_ORDER, type PlanId } from '@/lib/plans';
@@ -25,11 +25,10 @@ export default function Plans() {
 
   async function startTrial() {
     setBusy(true);
-    const sb = supabaseBrowser();
-    const { data: { user } } = await sb.auth.getUser();
-    if (user) await sb.from('profiles').update({ trial_ends_at: new Date(Date.now() + 7 * 864e5).toISOString() }).eq('id', user.id);
-    router.push('/library'); router.refresh();
+    await supabaseBrowser().rpc('start_trial'); // sets a 7-day trial once per account
+    router.push('/library');
   }
+  useEffect(() => { router.prefetch('/library'); }, [router]);
   const list = (id: PlanId) => FEATURES[id].map((f) => (
     <li key={f} className="flex items-center gap-2.5 text-sm font-medium"><span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-mint text-[10px] text-white">✓</span>{f}</li>
   ));

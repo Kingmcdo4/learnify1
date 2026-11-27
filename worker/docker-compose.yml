@@ -1,0 +1,10 @@
+# Run the video worker on a server:  docker compose up -d --build
+services:
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      BACKGROUND_DIR: /backgrounds
+    volumes:
+      - ./assets/backgrounds:/backgrounds:ro

@@ -14,12 +14,12 @@ export default function Explainers({ topicId }: { topicId: string }) {
     if (r.ok) { setAudio(j.url); setMsg(''); } else setMsg(j.error ?? 'Something went wrong.');
   }
   async function makeVideo() {
-    setMsg(''); setVideo({ status: 'processing' });
+    setMsg(''); setVideo({ status: 'processing' }); setMsg('Making your video. This takes a few minutes.');
     const r = await post('/api/video'); const j = await r.json();
     if (!r.ok) { setVideo(undefined); return setMsg(j.error ?? 'Something went wrong.'); }
     const timer = setInterval(async () => {
       const s = await (await fetch(`/api/video?id=${j.id}`)).json();
-      if (s.status !== 'processing') { clearInterval(timer); setVideo(s); }
+      if (s.status === 'ready' || s.status === 'failed') { clearInterval(timer); setVideo(s); }
     }, 8000);
   }
 

@@ -11,7 +11,7 @@ const ITEMS = [
 ];
 const live = (_href: string) => true;
 
-export function Sidebar() {
+export function Sidebar({ trial }: { trial: React.ReactNode }) {
   const path = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col gap-1.5 border-r border-line bg-white p-5 md:flex">
@@ -25,11 +25,7 @@ export function Sidebar() {
           </Link>
         );
       })}
-      <div className="mt-auto rounded-[20px] bg-ink p-4">
-        <p className="text-xs font-semibold text-[#B9B4F5]">Rookie trial</p>
-        <p className="mt-1.5 text-lg font-bold text-white">5 days left</p>
-        <p className="mt-1.5 text-xs text-[#B9B4F5]">35 uploads per month</p>
-      </div>
+      <div className="mt-auto">{trial}</div>
     </aside>
   );
 }

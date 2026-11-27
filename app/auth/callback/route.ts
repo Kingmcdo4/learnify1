@@ -6,5 +6,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const code = url.searchParams.get('code');
   if (code) await (await supabaseServer()).auth.exchangeCodeForSession(code);
-  return NextResponse.redirect(`${url.origin}/library`);
+  const next = url.searchParams.get('next');
+  const safe = next && next.startsWith('/') && !next.startsWith('//') ? next : '/library';
+  return NextResponse.redirect(`${url.origin}${safe}`);
 }

@@ -25,7 +25,7 @@ export default function ReviewClient({ topics }: { topics: T[] }) {
       const title = i.title.trim();
       if (title && title !== topics.find((t) => t.id === i.id)?.title) await sb.from('topics').update({ title }).eq('id', i.id);
     }
-    router.push('/library'); router.refresh();
+    router.push('/library');
   }
 
   return (

@@ -1,8 +1,10 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
+import { uid } from '@/lib/uid';
 
+const STAGES = ['Getting it ready', 'Reading your material', 'Writing your cards'];
 type Props = { planName: string; used: number; limit: number | null; linksOk: boolean };
 
 export default function UploadClient({ planName, used, limit, linksOk }: Props) {
@@ -11,25 +13,22 @@ export default function UploadClient({ planName, used, limit, linksOk }: Props) 
   const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
   const [link, setLink] = useState('');
+  const [drag, setDrag] = useState(false);
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    if (state !== 'working') return;
+    setStage(0);
+    const t = setInterval(() => setStage((n) => Math.min(2, n + 1)), 5000);
+    return () => clearInterval(t);
+  }, [state]);
   const pct = limit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
-
-function uid() {
-  const c = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
-  if (c?.randomUUID) return c.randomUUID();
-  const b = new Uint8Array(16);
-  if (c?.getRandomValues) c.getRandomValues(b);
-  else for (let i = 0; i < 16; i++) b[i] = Math.floor(Math.random() * 256);
-  b[6] = (b[6] & 0x0f) | 0x40; // version 4
-  b[8] = (b[8] & 0x3f) | 0x80; // variant
-  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
 
   // Creates the upload record, asks the server to read it, then opens the review step.
   async function run(label: string, make: (userId: string) => Promise<{ kind: string; file_path: string } | string>) {
     setName(label); setState('working'); setMsg('');
     const sb = supabaseBrowser();
-    const { data: { user } } = await sb.auth.getUser();
+    const { data: { session } } = await sb.auth.getSession(); // read from the browser, no network call
+    const user = session?.user;
     if (!user) return;
     const made = await make(user.id);
     if (typeof made === 'string') { setState('error'); return setMsg(made); }
@@ -44,9 +43,8 @@ function uid() {
     }
     router.push(`/review/${row?.id}`);
   }
-  const onFile = (f: File) => run(f.name, async (userId) => {
-    const safeName = f.name.replace(/[^\w.\-]+/g, '_'); // avoid odd chars in storage keys
-    const path = `${userId}/${uid()}-${safeName}`;
+  const onFile = (f: File) => run(f.name, async (uid) => {
+    const path = `${uid}/${uid()}-${f.name.replace(/[^\w.-]+/g, '_')}`;
     const up = await supabaseBrowser().storage.from('uploads').upload(path, f);
     return up.error ? up.error.message : { kind: 'file', file_path: path };
   });
@@ -61,10 +59,23 @@ function uid() {
       </header>
       <div className="grid gap-7 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-5">
-          <label className="flex min-h-[18rem] cursor-pointer flex-col items-center justify-center gap-3 rounded-[28px] border-[1.5px] border-dashed border-pri bg-pri-soft p-10 text-center transition hover:bg-pri-soft/70">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-pri text-3xl text-white">↑</span>
-            <span className="text-xl font-semibold">{state === 'working' ? 'Reading your material…' : 'Tap to choose a file or photo'}</span>
-            <span className="text-sm text-sub">{state === 'working' ? name : 'PDF, Word, text, or a photo of your notes'}</span>
+          <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+            onDrop={(e) => { e.preventDefault(); setDrag(false); const f = e.dataTransfer.files?.[0]; if (f && state !== 'working') onFile(f); }}
+            className={`group flex min-h-[18rem] cursor-pointer flex-col items-center justify-center gap-3 rounded-[28px] border-[1.5px] border-dashed p-10 text-center transition duration-200 ${drag ? 'scale-[1.01] border-solid border-pri bg-pri-soft' : 'border-pri bg-pri-soft/60 hover:bg-pri-soft'}`}>
+            {state === 'working' ? (
+              <>
+                <span className="animate-spin-slow h-14 w-14 rounded-full border-4 border-pri/20 border-t-pri" />
+                <span key={stage} className="animate-fade-up text-xl font-semibold">{STAGES[stage]}</span>
+                <span className="max-w-xs truncate text-sm text-sub">{name}</span>
+                <span className="flex gap-1.5">{STAGES.map((_, i) => <span key={i} className={`h-1.5 w-8 rounded-full transition-colors duration-500 ${i <= stage ? 'bg-pri' : 'bg-line'}`} />)}</span>
+              </>
+            ) : (
+              <>
+                <span className="flex h-16 w-16 items-center justify-center rounded-full bg-pri text-3xl text-white transition-transform duration-200 group-hover:-translate-y-1">↑</span>
+                <span className="text-xl font-semibold">{drag ? 'Drop it here' : 'Tap or drop a file or photo'}</span>
+                <span className="text-sm text-sub">PDF, Word, text, or a photo of your notes</span>
+              </>
+            )}
             <input type="file" accept=".pdf,.docx,.txt,.md,image/*" className="hidden" disabled={state === 'working'} onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
           </label>
           {state === 'error' && <p className="rounded-2xl bg-[#FFE9EA] p-4 text-sm font-medium text-[#B3262B]">{msg}</p>}

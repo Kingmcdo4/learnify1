@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { supabaseBrowser } from '@/lib/supabase/client';
 import { Button } from './ui';
 import AuthShell from './AuthShell';
@@ -17,17 +17,20 @@ export default function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // load the next screen while the person is still typing
+  useEffect(() => { router.prefetch(up ? '/onboarding' : '/library'); }, [router, up]);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError(''); setNote('');
     const sb = supabaseBrowser();
     const { data, error } = up
-      ? await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: `${location.origin}/auth/callback` } })
+      ? await sb.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: `${location.origin}/auth/callback?next=/onboarding` } })
       : await sb.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (error) return setError(error.message);
     if (up && !data.session) return setNote('Check your email to confirm your account, then sign in.');
-    router.push(up ? '/onboarding' : '/library'); router.refresh();
+    router.push(up ? '/onboarding' : '/library');
   }
 
   const input = 'w-full rounded-2xl border border-line bg-white px-4 py-3.5 text-base font-medium outline-none transition focus:border-pri focus:ring-4 focus:ring-pri/10';

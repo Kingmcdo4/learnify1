@@ -2,10 +2,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Button } from '@/components/ui';
+import Switch from '@/components/Switch';
 import SignOutButton from '@/components/SignOutButton';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
-type S = { daily_goal: number; quiet_mode: boolean; break_after_minutes: number; reminder_time: string };
+type S = { daily_goal: number; quiet_mode: boolean; break_after_minutes: number; reminder_time: string; reduce_motion: boolean };
 
 export default function SettingsForm({ initial, email, planName }: { initial: S; email: string; planName: string }) {
   const [s, setS] = useState(initial);
@@ -16,8 +17,8 @@ export default function SettingsForm({ initial, email, planName }: { initial: S;
 
   async function save() {
     const sb = supabaseBrowser();
-    const { data: { user } } = await sb.auth.getUser();
-    const { error } = await sb.from('user_settings').update(s).eq('user_id', user!.id);
+    const { data: { session } } = await sb.auth.getSession(); // read from the browser, no network call
+    const { error } = await sb.from('user_settings').update(s).eq('user_id', session!.user.id);
     setMsg(error ? 'Could not save. Try again.' : 'Saved.');
   }
   return (
@@ -38,8 +39,10 @@ export default function SettingsForm({ initial, email, planName }: { initial: S;
         <div>
           <p className={label}>FOCUS AND WELLBEING</p>
           <div className={card}>
-            <label className={row}><span>Quiet mode<span className="block text-xs font-normal text-sub">Hide counters, rewards and the side panel while studying</span></span>
-              <input type="checkbox" checked={s.quiet_mode} onChange={(e) => setS({ ...s, quiet_mode: e.target.checked })} className="h-5 w-5 accent-pri" /></label>
+            <div className={row}><span>Quiet mode<span className="block text-xs font-normal text-sub">Hide counters, rewards and the side panel while studying</span></span>
+              <Switch on={s.quiet_mode} onChange={(v) => setS({ ...s, quiet_mode: v })} label="Quiet mode" /></div>
+            <div className={row}><span>Reduce motion<span className="block text-xs font-normal text-sub">No confetti, flips or swipe animations</span></span>
+              <Switch on={s.reduce_motion} onChange={(v) => setS({ ...s, reduce_motion: v })} label="Reduce motion" /></div>
             <label className={row}>Break reminder
               <select value={s.break_after_minutes} onChange={(e) => setS({ ...s, break_after_minutes: +e.target.value })} className="rounded-lg bg-pri-soft px-2 py-1 text-sm">
                 {[10, 20, 30, 45].map((m) => <option key={m} value={m}>After {m} min</option>)}</select></label>
@@ -54,7 +57,7 @@ export default function SettingsForm({ initial, email, planName }: { initial: S;
         </div>
       </div>
       <div className="flex flex-col items-center gap-2 md:flex-row md:justify-between">
-        <div className="flex w-full items-center gap-3 md:w-auto"><Button className="w-full md:w-auto" onClick={save}>Save changes</Button>{msg && <span className="text-sm font-medium text-sub">{msg}</span>}</div>
+        <div className="flex w-full items-center gap-3 md:w-auto"><Button className="w-full md:w-auto" onClick={save}>Save changes</Button>{msg && <span key={msg} className="animate-pop text-sm font-semibold text-[#0B7A5C]">{msg}</span>}</div>
         <div className="w-full md:w-40"><SignOutButton /></div>
       </div>
     </div>

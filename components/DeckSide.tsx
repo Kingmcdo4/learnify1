@@ -25,7 +25,8 @@ export default function DeckSide({ topic }: { topic: Topic }) {
         <p className="text-sm font-semibold text-sub">Shortcuts</p>
         <ul className="mt-3 space-y-2 text-sm font-medium">
           <li className="flex justify-between"><span>Flip card</span><kbd className="rounded-md bg-canvas px-2 py-0.5 text-xs">Space</kbd></li>
-          <li className="flex justify-between"><span>Next card</span><kbd className="rounded-md bg-canvas px-2 py-0.5 text-xs">→</kbd></li>
+          <li className="flex justify-between"><span>Got it</span><kbd className="rounded-md bg-canvas px-2 py-0.5 text-xs">→</kbd></li>
+          <li className="flex justify-between"><span>Still learning</span><kbd className="rounded-md bg-canvas px-2 py-0.5 text-xs">←</kbd></li>
         </ul>
       </div>
     </aside>
