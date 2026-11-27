@@ -1,12 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PRIVATE = ['/library', '/study', '/onboarding', '/plans', '/upload', '/review', '/progress', '/rewards', '/profile', '/settings'];
-
-// Keeps the session fresh and sends visitors to the right place. getClaims verifies the token locally (no network call),
-// and link prefetches skip the check, so moving around the app stays fast.
+// Keeps the Supabase session fresh and sends signed-out visitors to /sign-in.
 export async function proxy(req: NextRequest) {
-  if (req.headers.get('next-router-prefetch') || req.headers.get('purpose') === 'prefetch') return NextResponse.next();
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: {
@@ -18,15 +14,13 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
-  const { data } = await sb.auth.getClaims();
-  const signedIn = !!data?.claims;
+  const { data: { user } } = await sb.auth.getUser();
   const p = req.nextUrl.pathname;
-  const isAuthPage = p === '/sign-in' || p === '/sign-up' || p === '/';
-  if (!signedIn && PRIVATE.some((x) => p.startsWith(x))) return NextResponse.redirect(new URL('/sign-in', req.url));
-  if (signedIn && isAuthPage) return NextResponse.redirect(new URL('/library', req.url));
+  const isAuthPage = p === '/sign-in' || p === '/sign-up';
+  const isPrivate = ['/library', '/study', '/onboarding', '/plans', '/upload', '/review', '/progress', '/rewards', '/profile', '/settings'].some((x) => p.startsWith(x));
+  if (!user && isPrivate) return NextResponse.redirect(new URL('/sign-in', req.url));
+  if (user && isAuthPage) return NextResponse.redirect(new URL('/library', req.url));
   return res;
 }
 
-export const config = {
-  matcher: ['/((?!_next/static|_next/image|api|favicon.ico|icon.png|apple-icon.png|logo.png|icon-.*\\.png|manifest.webmanifest|robots.txt).*)'],
-};
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|api).*)'] };

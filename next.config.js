@@ -4,6 +4,8 @@ const nextConfig = {
   poweredByHeader: false,
   // these read files and use native code, so keep them out of the bundle
   serverExternalPackages: ['pdf-parse', 'pdfjs-dist', '@napi-rs/canvas', 'mammoth'],
+  outputFileTracingRoot: process.cwd(),
+
   // Builds will not stop on a type error while you get the first deploy live.
   // Run `npm run typecheck`, fix anything it lists, then change this to false.
   typescript: { ignoreBuildErrors: true },
